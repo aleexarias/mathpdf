@@ -371,10 +371,20 @@ final class PageSidebar: NSObject, NSTableViewDataSource, NSTableViewDelegate,
 }
 
 /// Hosts a window's page sidebar, which its `Viewer` owns, so the selection
-/// survives switching to the Annotations list and back.
+/// survives switching to another list and back. Each time in a new container,
+/// which the sidebar moves into: switching back while the last one is still
+/// fading out leaves that one empty, rather than taking the sidebar with it.
 struct PageSidebarView: NSViewRepresentable {
     let sidebar: PageSidebar
 
-    func makeNSView(context: Context) -> NSScrollView { sidebar.scrollView }
-    func updateNSView(_ nsView: NSScrollView, context: Context) {}
+    func makeNSView(context: Context) -> NSView {
+        let container = NSView()
+        let scrollView = sidebar.scrollView
+        scrollView.frame = container.bounds
+        scrollView.autoresizingMask = [.width, .height]
+        container.addSubview(scrollView)
+        return container
+    }
+
+    func updateNSView(_ container: NSView, context: Context) {}
 }

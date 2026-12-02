@@ -120,14 +120,21 @@ private struct DocumentView: View {
                     selection: $sidebar
                 )
                 .padding(8)
-                switch sidebar {
-                case .pages: PageSidebarView(sidebar: viewer.sidebar)
-                case .annotations:
-                    AnnotationList(session: session, editor: viewer.editor)
-                case .favourites:
-                    FavouritesSidebar(session: session, viewer: viewer)
+                // Filling the sidebar keeps the switcher at the top when a
+                // list is empty.
+                Group {
+                    switch sidebar {
+                    case .pages: PageSidebarView(sidebar: viewer.sidebar)
+                    case .annotations:
+                        AnnotationList(session: session, editor: viewer.editor)
+                    case .favourites:
+                        FavouritesSidebar(session: session, viewer: viewer)
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .transition(.opacity)
             }
+            .animation(.smooth(duration: 0.25), value: sidebar)
             .navigationSplitViewColumnWidth(min: 170, ideal: 210, max: 320)
         } detail: {
             // The page reaches under the translucent toolbar and sidebar: it
