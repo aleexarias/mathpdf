@@ -96,10 +96,11 @@ final class VersionHistory {
         ]
     }
 
-    /// Saves what's pending first, so the newest version is what's on screen
-    /// now. The list appears straight away; each version is read after it.
+    /// Saves what's pending first, in the window that edits, so the newest
+    /// version is what's on screen now. The list appears straight away; each
+    /// version is read after it.
     func load() async {
-        await session.flush()
+        await (session.editingSession ?? session).flush()
         guard let set = session.annotationSet,
             let identity = session.pageIdentity
         else {

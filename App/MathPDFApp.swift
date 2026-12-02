@@ -67,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         OpenDocuments.shared.closeEditors()
         Task {
             await OpenDocuments.shared.flushAll()
+            await FavouritesStore.shared.flush()
             NSApp.reply(
                 toApplicationShouldTerminate: OpenDocuments.shared
                     .confirmQuitIfAnythingUnsaved())

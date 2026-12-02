@@ -27,8 +27,8 @@ extension Viewer {
         return true
     }
 
-    /// Up to `largestImageFiles` in all; past that they stay behind, still
-    /// found when pasted in this app, as images are shared by every document.
+    /// None if they'd take more than `largestImageFiles` in all. Pasting in
+    /// this app finds them anyway: images are shared by every document.
     private static func imageFiles(of annotations: [Annotation]) async
         -> [String: Data]
     {

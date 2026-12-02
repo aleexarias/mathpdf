@@ -1,4 +1,7 @@
 import Foundation
+import os
+
+private let log = Logger(subsystem: "mathpdf", category: "persistence")
 
 /// Page orders: the PDFs a document has had between page changes, the IDs
 /// that tie their folders together, and the copies of the PDF kept for them.
@@ -44,6 +47,48 @@ extension AnnotationStore {
         return file.identity
     }
 
+    /// The IDs stored for this PDF, or else the same new ones for every
+    /// window on it while the app runs. Those are only stored when something
+    /// needs them to last (see `keepPageIdentity`), so opening a PDF writes
+    /// nothing.
+    public func pageIdentity(documentHash hash: String, pageCount: Int)
+        -> PageIdentity
+    {
+        if let stored = pageIdentity(documentHash: hash),
+            stored.pageIDs.count == pageCount
+        {
+            return stored
+        }
+        if let given = unstoredPageIdentities[hash],
+            given.pageIDs.count == pageCount
+        {
+            return given
+        }
+        let identity = PageIdentity(pageCount: pageCount)
+        unstoredPageIdentities[hash] = identity
+        return identity
+    }
+
+    /// Stores `identity` for this PDF, to last after a relaunch, unless there
+    /// is a file for it already. One that can't be used (for another page
+    /// count, damaged, or from a newer version) is left as it is.
+    public func keepPageIdentity(
+        _ identity: PageIdentity, documentHash hash: String
+    ) {
+        guard !FileManager.default.fileExists(atPath: pagesURL(hash).path)
+        else { return }
+        do {
+            try savePageIdentity(identity, documentHash: hash)
+        } catch {
+            log.error(
+                """
+                Couldn't store the page IDs of \(hash, privacy: .public): \
+                \(error.localizedDescription, privacy: .public)
+                """
+            )
+        }
+    }
+
     public func savePageIdentity(
         _ identity: PageIdentity, documentHash hash: String
     ) throws {
@@ -56,6 +101,7 @@ extension AnnotationStore {
             encoder.encode(PagesFile(identity: identity)), to: pagesURL(hash))
         if let previous { foldersByDocument?[previous]?.remove(hash) }
         foldersByDocument?[identity.documentID, default: []].insert(hash)
+        unstoredPageIdentities[hash] = nil
     }
 
     /// Before a page change: keeps the PDF with the pages it leaves, their

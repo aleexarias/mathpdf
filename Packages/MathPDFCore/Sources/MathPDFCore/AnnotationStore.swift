@@ -52,6 +52,9 @@ public actor AnnotationStore {
     /// The folders of each document whose page IDs are stored. Built on first
     /// use, then kept up to date by this store's own writes.
     var foldersByDocument: [UUID: Set<String>]?
+    /// Page IDs given out for PDFs that have none stored, so every window on
+    /// one gets the same while the app runs.
+    var unstoredPageIdentities: [String: PageIdentity] = [:]
     let limits: CopyLimits
 
     public static var defaultRootURL: URL {

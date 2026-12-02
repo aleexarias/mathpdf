@@ -36,11 +36,7 @@ struct SearchResultsBar: View {
             .buttonStyle(.plain)
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
-            // Solid, not translucent, so the controls stand out from the page
-            // in light and dark mode.
-            .background(Color(nsColor: .controlBackgroundColor), in: Capsule())
-            .overlay(Capsule().strokeBorder(Color(nsColor: .separatorColor)))
-            .shadow(color: .black.opacity(0.2), radius: 4, y: 1)
+            .floatingOverPage(Capsule())
             .padding(10)
         }
     }
@@ -59,5 +55,15 @@ struct SearchResultsBar: View {
         }
         .accessibilityLabel(title)
         .help(help)
+    }
+}
+
+extension View {
+    /// For controls over the page. Solid, not translucent, so they stand out
+    /// from it in light and dark mode.
+    func floatingOverPage(_ shape: some InsettableShape) -> some View {
+        background(Color(nsColor: .controlBackgroundColor), in: shape)
+            .overlay(shape.strokeBorder(Color(nsColor: .separatorColor)))
+            .shadow(color: .black.opacity(0.2), radius: 4, y: 1)
     }
 }

@@ -99,23 +99,33 @@ private struct DocumentView: View {
     private enum SidebarContent: String, CaseIterable {
         case pages = "Pages"
         case annotations = "Annotations"
+        case favourites = "Favourites"
+
+        var symbol: String {
+            switch self {
+            case .pages: "rectangle.portrait.on.rectangle.portrait"
+            case .annotations: "highlighter"
+            case .favourites: "bookmark"
+            }
+        }
     }
 
     var body: some View {
         NavigationSplitView {
             VStack(spacing: 0) {
-                Picker("Sidebar", selection: $sidebar) {
-                    ForEach(SidebarContent.allCases, id: \.self) {
-                        Text($0.rawValue)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                IconSegments(
+                    segments: SidebarContent.allCases.map {
+                        .init(value: $0, name: $0.rawValue, symbol: $0.symbol)
+                    },
+                    selection: $sidebar
+                )
                 .padding(8)
                 switch sidebar {
                 case .pages: PageSidebarView(sidebar: viewer.sidebar)
                 case .annotations:
                     AnnotationList(session: session, editor: viewer.editor)
+                case .favourites:
+                    FavouritesSidebar(session: session, viewer: viewer)
                 }
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 210, max: 320)
@@ -125,13 +135,20 @@ private struct DocumentView: View {
             PDFKitView(pdfView: viewer.pdfView)
                 .ignoresSafeArea()
                 .safeAreaInset(edge: .top, spacing: 0) {
+                    // The search results and the bookmark hang below the
+                    // banners, never over them. They float over the page
+                    // rather than sit in the toolbar: a toolbar that grows
+                    // during a search pushes the search field into the
+                    // overflow menu.
                     NoticeBar(session: session)
-                }
-                // Floating over the page rather than in the toolbar: a toolbar
-                // that grows during a search pushes the search field into the
-                // overflow menu.
-                .overlay(alignment: .topTrailing) {
-                    SearchResultsBar(viewer: viewer)
+                        .frame(maxWidth: .infinity)
+                        .overlay(alignment: .bottomTrailing) {
+                            HStack(alignment: .top, spacing: 0) {
+                                SearchResultsBar(viewer: viewer)
+                                FavouriteButton(viewer: viewer)
+                            }
+                            .alignmentGuide(.bottom) { $0[.top] }
+                        }
                 }
                 .overlay(alignment: .bottom) {
                     if isHintVisible, let tool = viewer.editor.tool {

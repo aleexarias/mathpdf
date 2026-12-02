@@ -10,6 +10,9 @@ struct AppCommands: Commands {
     @FocusedValue(\.session) private var session
 
     private var canEdit: Bool { viewer != nil && session?.canEdit == true }
+    private var canRead: Bool {
+        viewer != nil && session?.canReadAnnotations == true
+    }
 
     /// The main window rather than the key one: while a formula is being
     /// written, its editor is key.
@@ -41,18 +44,18 @@ struct AppCommands: Commands {
                 .keyboardShortcut("s")
                 .disabled(session == nil)
             Button("Browse All Versions…") { viewer?.showVersions() }
-                .disabled(!canEdit)
+                .disabled(!canRead)
             Divider()
             Button("Export…") { viewer?.export() }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
-                .disabled(!canEdit)
+                .disabled(!canRead)
             Button(
                 session?.quickExportURL.map {
                     "Quick Export to “\($0.lastPathComponent)”"
                 } ?? "Quick Export"
             ) { viewer?.quickExport() }
             .keyboardShortcut("e", modifiers: [.command, .option, .shift])
-            .disabled(!canEdit || session?.quickExportURL == nil)
+            .disabled(!canRead || session?.quickExportURL == nil)
             Divider()
             Button("Relink Annotations…") {
                 session?.isShowingRelinkSheet = true
@@ -123,6 +126,11 @@ struct AppCommands: Commands {
             Button("Go to Page…") { viewer?.choosePage() }
                 .keyboardShortcut("g", modifiers: [.option, .command])
                 .disabled(viewer == nil)
+            Button(
+                viewer?.isFavourite == true
+                    ? "Remove from Favourites" : "Add to Favourites"
+            ) { viewer?.toggleFavourite() }
+            .disabled(viewer?.canMarkFavourites != true)
             Divider()
         }
     }

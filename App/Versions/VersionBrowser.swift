@@ -187,6 +187,12 @@ struct VersionBrowser: View {
     }
 
     private var footnote: String {
+        if session.editingSession != nil {
+            return """
+                This PDF is being edited in another window. Restore versions \
+                there.
+                """
+        }
         if history.selected?.pageOrder != nil {
             return """
                 Restoring puts the pages back as they were and keeps today's \

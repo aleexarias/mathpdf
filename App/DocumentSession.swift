@@ -104,7 +104,7 @@ final class DocumentSession {
     @ObservationIgnored var onPagesChanged: (([Int?]) -> Void)?
     /// The document's ID and its pages' IDs, kept with each page order, so
     /// annotations of any version can be put on the pages of any other.
-    @ObservationIgnored private(set) var pageIdentity: PageIdentity?
+    private(set) var pageIdentity: PageIdentity?
     /// The last page change queued.
     @ObservationIgnored private var pageTask: Task<Bool, Never>?
     /// The last export started.
@@ -150,13 +150,20 @@ final class DocumentSession {
     var annotations: [Annotation] { annotationSet?.annotations ?? [] }
 
     /// Annotations can't be changed while loading, while saving is blocked,
-    /// while pages are being written, from a second window on one PDF, or when
-    /// the PDF doesn't allow them.
+    /// while pages are being written, from a second window on one PDF, once
+    /// the window has closed, or when the PDF doesn't allow them.
     var canEdit: Bool { canWrite && !isLocked && allowsCommenting }
 
     var canWrite: Bool {
         phase == .ready && savingAllowed && editingSession == nil
-            && !isChangingPages
+            && !isChangingPages && !isWindowClosed
+    }
+
+    /// Exporting and browsing versions only read the annotations, so they work
+    /// in a window following another too.
+    var canReadAnnotations: Bool {
+        phase == .ready && savingAllowed && !isChangingPages && !isLocked
+            && allowsCommenting
     }
 
     /// For the title bar: "Edited" while changes aren't on disk yet.
@@ -205,10 +212,8 @@ final class DocumentSession {
         // `annotationSet`, an exclusivity violation at run time.
         let incoming = incoming(annotations)
         annotationSet?.annotations = incoming
-        let stored = await Persistence.store.pageIdentity(documentHash: hash)
-        pageIdentity =
-            stored?.pageIDs.count == pdf.pageCount
-            ? stored : PageIdentity(pageCount: pdf.pageCount)
+        pageIdentity = await Persistence.store.pageIdentity(
+            documentHash: hash, pageCount: pdf.pageCount)
         phase = .ready
         checkedFileDate = fileDate()
         OpenDocuments.shared.register(self)

@@ -32,6 +32,9 @@ pull request.
   open PDF's sidebar to copy them there. Cut, copy, paste and delete work
   too, on one page or several (⌘- or ⇧-click), and annotations go with their
   pages.
+- **Favourite pages**: mark a page with the bookmark at the top right, or
+  View > Add to Favourites, and find it again in the sidebar's Favourites
+  list. A favourite stays with its page when pages are moved.
 - **Open in New Tab** (Window menu) shows the same PDF a second time, on
   another page. The first tab edits, and the other shows every change as it's
   made.
